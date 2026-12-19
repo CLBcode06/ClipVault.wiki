@@ -15,8 +15,8 @@ while a live recording (F9) is running.
 ## A clip is shorter than expected
 
 The replay buffer runs at 15 fps and holds at most **Clip length** seconds (default 30 s) or up
-to the 96 MiB replay memory budget (frames + audio, shared with in-flight F8 saves). If you
-change the target window (alt-tab), the buffer
+to the 96 MiB replay payload budget (frames + audio, shared with in-flight F8 saves; it is not a
+total process RAM limit). If you change the target window (alt-tab), the buffer
 starts over from empty so clips never mix different targets. Live recordings are limited by
 **Clip length** as well.
 
@@ -59,8 +59,24 @@ protected (DRM) content may not be capturable with WGC/Desktop Duplication.
 
 ## Hotkeys don't work
 
-Another application may own the same key combination. Open **Settings > Shortcuts** and check
-the registered indicator; rebind to a different key combination and save.
+Another application may own the same key combination. The sidebar warning and the
+**Settings > Shortcuts** rows name the shortcut that failed and why ("already in use by another
+app", "blocked by an elevated window", "not a valid shortcut"); rebind it to a different key
+combination and save.
+
+## Something failed - where are the diagnostics?
+
+ClipVault writes a rolling log to `<library>\logs\clipvault.log` (about 1 MB, with one
+`clipvault.log.1` backup) recording capture, encoder, audio and settings errors, the capture
+engine selected and the reason for fallbacks. If ClipVault crashes, a panic message and backtrace
+are written there too before the process exits. The log contains no audio data or file contents.
+
+## A recording was interrupted (crash or power loss)
+
+The recording file is written to `<library>\Temp\partial_<pid>.mp4` and finished when recording
+stops. On the next start ClipVault checks that folder: a readable recording is imported into the
+library as a "Recovered recording" clip, and an unfinished one is kept where it is and its path
+is shown in the status bar and the log (it may not play because it was never finalized).
 
 ## Storage cleanup deleted a clip
 
