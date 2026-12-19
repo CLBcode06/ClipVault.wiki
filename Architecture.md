@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 ClipVault is a single Rust binary (`clipvault.exe`, crate `clipvault`) using the `windows` crate
 for Win32/WinRT/DirectX/Media Foundation bindings. No external tools (FFmpeg, .NET runtimes,
@@ -11,7 +11,7 @@ Electron) are needed.
 | `src/main.rs` | CLI (`--root`, `--self-test`, `--probe`, `--version`, `--help`), DPI awareness, UI thread, self-test |
 | `src/ui.rs` | Owner-drawn GDI dashboard, preview modal, in-app player controls, system tray icon/menu, hotkeys |
 | `src/engine.rs` | Foreground target tracking, replay buffer worker, clip/replay/recording orchestration, library finalization, storage cleanup |
-| `src/capture.rs` | Frame acquisition: WGC → Desktop Duplication → GDI BitBlt; `ReplayCapture`; screenshot writer; recording thread |
+| `src/capture.rs` | Frame acquisition: WGC â†’ Desktop Duplication â†’ GDI BitBlt; `ReplayCapture`; screenshot writer; recording thread |
 | `src/encoder.rs` | Media Foundation sink writer: H.264/HEVC video + AAC audio, live (wall-clock) and replay (JPEG-stream) encoders |
 | `src/audio.rs` | WASAPI shared-mode capture (microphone) + loopback (system/recipient audio), resamplers, mixer (`AudioPipe`) |
 | `src/replay.rs` | Rolling pre-roll buffer: compressed frames + i16 PCM audio, time/size caps |
@@ -20,7 +20,7 @@ Electron) are needed.
 | `src/png.rs` | Lossless PNG writer (zlib deflate via `miniz_oxide`, adaptive filters) |
 | `src/game.rs`, `src/catalog.rs` | Foreground window/process detection, browser/game classification, game rules |
 | `src/library.rs` | Library index, capture folders, metadata, auto-cleanup, settings persistence |
-| `src/models.rs`, `src/winrt.rs` | Shared data models (`Settings`, `MediaItem`, `Snapshot`, …) and capture capability probe |
+| `src/models.rs`, `src/winrt.rs` | Shared data models (`Settings`, `MediaItem`, `Snapshot`, â€¦) and capture capability probe |
 
 ## Capture pipeline
 
@@ -34,7 +34,7 @@ Electron) are needed.
    chunk. Pressing F8 drains the buffer, and a save thread decodes frames one by one and encodes
    them to MP4.
 4. **Live recording** (`capture::start_recording` + `encoder::record_to_mp4`): a capture thread
-   grabs frames at the target FPS, converts BGRA→NV12 and writes samples to a Media Foundation
+   grabs frames at the target FPS, converts BGRAâ†’NV12 and writes samples to a Media Foundation
    sink writer; audio chunks are pulled from `AudioPipe` in step with wall-clock time. On stop,
    the sink writer is finalized and the file is moved into the library.
 5. **Finalization** (`engine::finalize_clip`): the temporary MP4 is moved to
@@ -54,7 +54,7 @@ by wall-clock-driven live recording.
 
 - **Video**: H.264 (Main profile) preferred when `encoder != "H.265"`; HEVC fallback. Output
   size is the largest 16-px-aligned area of the first captured frame (`enc_size`). Bitrate =
-  `bitrate_mbps × quality factor` (Low 0.5, Medium 0.75, High 1.0, Ultra 1.5), clamped 2–150
+  `bitrate_mbps Ã— quality factor` (Low 0.5, Medium 0.75, High 1.0, Ultra 1.5), clamped 2â€“150
   Mbps.
 - **Audio**: AAC, 48 kHz, stereo, 16-bit input, ~24 KB/s output.
 - **Timeline**: live recordings use wall-clock timestamps (starting at 0) with audio brought up
@@ -75,3 +75,10 @@ by wall-clock-driven live recording.
 
 The UI stays responsive because recording/replay encoding and player audio run on their own
 threads; the player's `tick()` only decodes due frames and queues audio.
+
+## Replay encoding (v0.3.0)
+
+- src/replay_encoded.rs: keyframe-aligned ring of encoded H.264 video samples and AAC audio samples, accounted against the shared 96 MiB replay budget.
+- src/live_encode.rs: long-lived hardware-preferred Media Foundation H.264 and AAC encoders, plus the pass-through MP4 remux used by F8.
+- F8 copies encoded samples into an MP4 with no decode or re-encode; the JPEG replay path remains the fallback when no encoder is available.
+
