@@ -14,13 +14,17 @@ while a live recording (F9) is running.
 
 ## A clip is shorter than expected
 
-The replay buffer holds at most **Clip length** seconds (default 30 s) at the configured F8
-frame rate (15 fps by default), or up to the 96 MiB replay payload budget (frames + audio,
-shared with in-flight F8 saves; it is not a total process RAM limit). A high F8 frame rate or
-resolution can make the budget the limiting factor; Settings shows an amber warning when the
-budget cannot hold the configured clip length. If you change the target window (alt-tab), the buffer
-starts over from empty so clips never mix different targets. Live recordings are limited by
-**Clip length** as well.
+The replay buffer holds at most **F8 replay length** seconds (default 30 s) at the configured F8
+frame rate. It is also limited by the **96 MiB replay payload budget** (video + audio, shared
+with in-flight F8 saves; it is not a total process RAM limit). High-resolution or high-entropy
+footage can reach the budget before the configured duration; Settings shows an amber warning
+when the estimated budget cannot hold full F8 length. If you change the target window, the
+buffer starts over so clips never mix different targets.
+
+## F9 recording does not stop by itself
+
+That is expected in 0.4.1. Press **F9** again to stop and save. ClipVault still stops early if
+capture or encoding fails or the output volume runs low (below the low-disk guard threshold).
 
 ## Audio is missing from a clip
 
@@ -35,28 +39,37 @@ starts over from empty so clips never mix different targets. Live recordings are
 
 ## The clip is HEVC and won't play in some players
 
-ClipVault prefers **H.264** (broad compatibility) and only falls back to HEVC if the H.264
-encoder cannot be configured. Some machines lack the HEVC Video Extensions for playback; the
-in-app player decodes both. You can force **Encoder: H.264** in Settings.
+ClipVault prefers **H.264** (broad compatibility) and can fall back to HEVC if the H.264 encoder
+cannot be configured. Some machines lack the HEVC Video Extensions for playback; the in-app
+player decodes both. You can force **Encoder: H.264** in Settings. The continuous replay ring is
+always H.264 regardless of the encoder preference.
 
 ## Recording memory usage / performance
 
-The sink writer is throttled so recording memory stays bounded (typically ~200 MB). See
-[Performance](Performance). If a machine lacks a hardware H.264 encoder, encoding is slower and
-the recorder keeps real-time duration by spacing frames out; lower **FPS**, **Bitrate**, or
-**Quality** in Settings to reduce load.
+Live recording streams samples directly to the Media Foundation MP4 writer, so the full session
+is not buffered in memory. Historical process measurements are around 160–200 MB working set;
+see [Performance](Performance). If a machine lacks a hardware H.264 encoder, encoding is slower
+and frames can become sparser; lower **FPS**, **Bitrate**, or **Quality** in Settings to reduce
+load. The 96 MiB replay payload budget is separate from process RAM.
 
-## A recording stops at a fixed length
+## A recording stops unexpectedly
 
-Live recordings (F9) stop automatically at **Clip length** seconds (max 300). Press F9 again
-earlier to stop and save.
+If F9 stops without you pressing it, check `<library>\logs\clipvault.log` for the stop reason.
+Likely causes are capture/encoder failure or low free disk space (recording stops cleanly below
+the disk guard threshold and reports the reason). Partial recordings are recovered from
+`<library>\Temp` on next start when readable.
+
+## Hover preview is using CPU
+
+Open **Settings** and set **Hover preview FPS** to 10 or 15 FPS. The setting throttles only muted
+clip-card hover previews; it does not affect F8/F9 capture or the full in-app player.
 
 ## Captures are going into the wrong folder or the wrong game
 
 ClipVault classifies the foreground window's executable and title. Games known by common window
 classes/exes or title keywords are grouped as Games; browser windows are grouped by the active
-site/page. Use the library's "Move" / re-classify options, or edit `games.json` rules (and the
-Settings > Games & spaces page's catalog reset/export) to add a game. Exclusively fullscreen or
+site/page. Use the library's Move/re-classify options or edit `games.json` rules (and the
+Settings > Games & spaces page's catalog reset/export) to add a game. Exclusive fullscreen or
 protected (DRM) content may not be capturable with WGC/Desktop Duplication.
 
 ## Hotkeys don't work
@@ -72,6 +85,9 @@ ClipVault writes a rolling log to `<library>\logs\clipvault.log` (about 1 MB, wi
 `clipvault.log.1` backup) recording capture, encoder, audio and settings errors, the capture
 engine selected and the reason for fallbacks. If ClipVault crashes, a panic message and backtrace
 are written there too before the process exits. The log contains no audio data or file contents.
+Report bugs with the log and exact steps on the [issue tracker](https://github.com/CLBcode06/ClipVault/issues).
+For a Defender false positive, verify the published checksum and submit the exact executable to
+Microsoft's [Security Intelligence portal](https://www.microsoft.com/en-us/wdsi/filesubmission).
 
 ## A recording was interrupted (crash or power loss)
 
@@ -88,11 +104,15 @@ cleanup.
 
 ## Known limitations
 
-- An Unlimited replay frame rate is bounded by the capture pipeline and the 96 MiB budget, so
-  the buffer may hold far less than the clip length at very high frame rates.
-- Buffered replay frames are JPEG-compressed in memory (lossless PNG is used for screenshots).
+- The continuous replay ring requires a hardware H.264 encoder; otherwise ClipVault falls back to
+  JPEG frames + PCM audio. Open replay-loop issues are tracked in #37, #38, #39 and #49.
+- The 96 MiB replay payload budget is not a process RAM cap; high-resolution/high-entropy content
+  can hold a much shorter window than the configured F8 length.
+- Audio is one mixed 48 kHz stereo AAC track; separate microphone/system tracks are not
+  implemented.
+- Trim/editing and per-game profiles are not available; **Start with Windows** is a stored
+  legacy field only.
 - GPU adapter selection is saved and attempted, but not validated on multi-GPU machines.
-- Tested on Windows 11 x64 only; exclusive fullscreen / anti-cheat protected games were not
-  tested.
-- The encoder selection is a preference: fallback to the other codec can happen if the preferred
-  one cannot be configured for the active resolution.
+- The release is generally tested on Windows 11 x64; extended gameplay, hardware/driver
+  combinations, exclusive fullscreen and anti-cheat protected games should be tested on your
+  machine.

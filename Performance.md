@@ -1,6 +1,6 @@
 # Performance
 
-The **0.4.0-beta.1** measurements below were taken on the installed Windows 11 x64 release build with a 1920×1080 desktop target, replay at 15 fps and recording at 60 fps. Working set and private memory are process counters, not GPU memory or total system memory. The historical figures that follow were measured on earlier test sessions and remain indicative.
+The **0.4.0-beta.1** measurements below were taken on the installed Windows 11 x64 release build with a 1920×1080 desktop target, replay at 15 fps and recording at 60 fps. Working set and private memory are process counters, not GPU memory or total system memory. They remain useful as the closest measured process baseline for the 0.4.1 codebase; 0.4.1 changed F9 duration and frame-rate controls but did not include a new full process benchmark. The historical figures that follow were measured on earlier test sessions and remain indicative.
 
 ## 0.4.0-beta.1 measured benchmark
 
@@ -64,4 +64,3 @@ The `docs/memory-benchmarks.md` phase measured the JPEG + PCM replay path on the
 | Live record 5–8 s | up to ~4 GB (un-throttled HEVC path) | ~200 MB peak |
 | 4K screenshot | ~23 MB (stored PNG) | ~0.5 MB (deflate PNG, lossless) |
 | 8 s recording duration | 5.2 s (dropped frames) | 8.00 s (wall-clock timestamps) |
-
