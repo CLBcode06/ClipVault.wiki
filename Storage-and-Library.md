@@ -40,7 +40,7 @@ CaptureLibrary/
       2026-12-20_10-31-00_shot_vault-001.png
     Other/<target-or-app>/
       2026-12-20_10-33-00_shot_vault-001.png
-  Captures/                    (legacy v0.4.x and older; scanned, not written by v0.5.1)
+  Captures/                    (legacy v0.4.x and older; scanned, not written by v0.6.0)
     Games/<game-name>/
     Browser/<site-or-page>/
     Applications/<app-title>/
@@ -58,8 +58,11 @@ sequence suffix and a `metadata.json` record (title, duration, width, height, si
 ## Upgrading from v0.4.x
 
 - The saved root pointer is kept, so existing libraries and settings remain at their original
-  location. Existing settings are migrated to schema v4 while preserving preferences, including
-  hover-preview FPS.
+  location. Existing settings are migrated to schema v7 while preserving preferences, including
+  hover-preview FPS; schema v7 clears **Clip on any target** once on upgrade (the setting can be
+  re-enabled in Settings), and schema v6 enables Windows Graphics Capture direct capture for older
+  installations. Old schema-v3-and-older files enable close-to-system-tray to preserve prior
+  window-close behaviour.
 - Legacy `Captures\` content is scanned into the library and is **not moved or deleted** during
   upgrade.
 - New captures after upgrade are written into the new `Videos\` and `Screenshots\` trees under
@@ -79,13 +82,22 @@ sequence suffix and a `metadata.json` record (title, duration, width, height, si
 
 ## Recording and replay files
 
-- F8 saves the previous N seconds from the rolling replay buffer to an MP4 in the `Videos` tree.
+- F8 saves the previous N seconds from the rolling replay buffer to an MP4 in the `Videos` tree:
+  encoded H.264/AAC samples go through the native non-fragmented MP4 writer (temporary
+  `.mp4-writing` file with atomic rename) first, falling back to the Media Foundation mux path if
+  direct writing fails; JPEG + PCM buffering uses Media Foundation re-encoding on the save worker.
 - F9 records until stopped and saves on the background finalize thread into the `Videos` tree;
   stopping on exit waits for finalisation before the window closes.
 - F10 saves a lossless PNG screenshot into the `Screenshots` tree.
 - Interrupted F9 recordings are written in `<root>\Temp` as `partial_<pid>.mp4`; on restart,
   readable partials are imported as **Recovered recording** clips, while unreadable files are
   kept and reported rather than silently deleted.
+
+## Clip preview storage
+
+- Hover previews decode the original saved MP4 directly; they do not generate or retain separate preview-video files.
+- Poster/thumbnail frames and active hover-player frames are held in memory. They are discarded when no longer needed and are not indexed as library captures.
+- Preview playback therefore does not add files under CaptureLibrary or Temp, does not count toward the storage limit, and does not create extra cleanup candidates. Automatic cleanup continues to remove only eligible indexed captures.
 
 ## Automatic cleanup
 
